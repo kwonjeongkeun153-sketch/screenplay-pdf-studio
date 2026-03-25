@@ -1,4 +1,5 @@
-const STORAGE_KEY = "scene-current-screenplay";
+const STORAGE_KEY = "script-maker-state";
+const UI_STORAGE_KEY = "script-maker-ui";
 
 const SAMPLE_STATE = {
   meta: {
@@ -19,7 +20,6 @@ const SAMPLE_STATE = {
     { type: "dialogue", speaker: "김 교수", text: "우리가 '지금'이라고 느끼는 순간은... 사실\n이미 지나간 순간입니다." },
     { type: "action", text: "강의실 뒤쪽, 이지수(25)는 노트 대신 핸드폰 화면을 들여다보고 있다. 화면엔 3개월 전 전 남자친구와 함께 찍은 사진이 가득하다." },
     { type: "dialogue", speaker: "김 교수", parenthetical: "계속해서", text: "뇌가 감각을 처리하는 데 0.3초가 걸리니까요.\n따라서 우리는 항상... 과거를 살고 있는 겁니다." },
-    { type: "action", text: "지수는 그 말에 멈칫한다. 천천히 핸드폰을 내려놓고, 처음으로 강의실 스크린을 바라본다." },
     { type: "scene", text: "EXT. 대학교 캠퍼스 - 낮" },
     { type: "action", text: "강의가 끝나고. 지수는 이어폰을 꽂은 채 핸드폰을 보며 걷는다. 그때, 카페 앞치마를 두른 강민준과 정면으로 부딪힌다. 커피가 쏟아진다." },
     { type: "dialogue", speaker: "지수", text: "아, 죄송해요... 제가 핸드폰을 보면서..." },
@@ -44,7 +44,7 @@ const BLOCK_TYPES = {
   },
   action: {
     label: "Action",
-    defaults: { type: "action", text: "장면의 분위기, 행동, 시각 정보를 적어주세요." }
+    defaults: { type: "action", text: "장면의 분위기와 행동을 적어주세요." }
   },
   dialogue: {
     label: "Dialogue",
@@ -61,6 +61,145 @@ const BLOCK_TYPES = {
   shot: {
     label: "Shot / Insert",
     defaults: { type: "shot", text: "INSERT - 클로즈업" }
+  }
+};
+
+const INLINE_SUGGESTIONS = {
+  scene: ["INT. 카페 - 밤", "EXT. 골목길 - 새벽", "INT. 지수의 방 - 밤"],
+  action: ["잠시 침묵이 흐른다.", "그는 대답하지 못한 채 시선을 피한다.", "창밖 빛이 천천히 흔들린다."],
+  dialogue: ["작게", "머뭇거리며", "단호하게"],
+  transition: ["CUT TO:", "MATCH CUT TO:", "FADE OUT:"],
+  centered: ["THE END", "3개월 후", "TITLE CARD"],
+  shot: ["INSERT - 휴대폰 화면", "CLOSE ON - 손끝", "ANGLE ON - 창가"]
+};
+
+const TERM_LIBRARY = {
+  scene: {
+    title: "Scene Heading 추천",
+    description: "장소와 시간 정보가 함께 들어가는 헤딩입니다. 보통 INT. 또는 EXT.로 시작합니다.",
+    groups: [
+      {
+        title: "실내 장면",
+        description: "대학, 집, 카페처럼 실내에서 벌어지는 장면에 자주 씁니다.",
+        field: "text",
+        mode: "replace",
+        items: ["INT. 카페 - 밤", "INT. 대학교 강의실 - 낮", "INT. 지수의 방 - 밤"]
+      },
+      {
+        title: "실외 장면",
+        description: "거리, 공원, 캠퍼스 같은 바깥 장면에 잘 어울립니다.",
+        field: "text",
+        mode: "replace",
+        items: ["EXT. 공원 - 이른 아침", "EXT. 대학교 캠퍼스 - 낮", "EXT. 골목길 - 새벽"]
+      }
+    ]
+  },
+  action: {
+    title: "Action 추천",
+    description: "대사 없이 보이는 행동, 분위기, 시각 정보를 적는 구간입니다.",
+    groups: [
+      {
+        title: "감정이 보이는 행동",
+        description: "인물의 심리나 망설임을 보이게 할 때 자주 씁니다.",
+        field: "text",
+        mode: "append",
+        items: ["그는 대답하지 못한 채 시선을 피한다.", "잠시 침묵이 흐른다.", "손끝이 작게 떨린다."]
+      },
+      {
+        title: "공간 분위기",
+        description: "빛, 소리, 공기 같은 공간의 질감을 잡을 때 유용합니다.",
+        field: "text",
+        mode: "append",
+        items: ["창밖 빛이 천천히 흔들린다.", "오래된 형광등 소리가 낮게 울린다.", "커피 향이 조용히 공간을 채운다."]
+      }
+    ]
+  },
+  dialogue: {
+    title: "Dialogue 추천",
+    description: "인물 이름, 괄호 지시문, 대사 문장 모두 추천 버튼으로 바로 넣을 수 있습니다.",
+    groups: [
+      {
+        title: "괄호 지시문",
+        description: "어떻게 말하는지, 어떤 톤인지 짧게 붙이는 표현입니다.",
+        field: "parenthetical",
+        mode: "replace",
+        items: ["작게", "머뭇거리며", "단호하게", "웃으며", "V.O.", "O.S."]
+      },
+      {
+        title: "대사 시작 문장",
+        description: "장면을 여는 첫 문장이나 감정의 흐름을 잡는 표현입니다.",
+        field: "text",
+        mode: "append",
+        items: ["저... 그 말이 계속 생각났어요.", "지금 이 순간에 있고 싶었어요.", "아직도 그때에서 못 나왔어요."]
+      },
+      {
+        title: "캐릭터 이름 예시",
+        description: "주인공이나 상대 인물 이름을 빠르게 넣을 때 쓸 수 있습니다.",
+        field: "speaker",
+        mode: "replace",
+        items: ["지수", "민준", "김 교수"]
+      }
+    ]
+  },
+  transition: {
+    title: "Transition 추천",
+    description: "장면 전환의 흐름을 보여주는 마무리 문장입니다.",
+    groups: [
+      {
+        title: "기본 전환문",
+        description: "가장 자주 쓰는 전환 패턴입니다.",
+        field: "text",
+        mode: "replace",
+        items: ["CUT TO:", "FADE OUT:", "SMASH CUT TO:"]
+      },
+      {
+        title: "리듬감 있는 전환",
+        description: "장면 연결을 더 세련되게 보이게 할 때 쓰기 좋습니다.",
+        field: "text",
+        mode: "replace",
+        items: ["MATCH CUT TO:", "DISSOLVE TO:", "BACK TO SCENE:"]
+      }
+    ]
+  },
+  centered: {
+    title: "Centered 추천",
+    description: "중앙 정렬 텍스트는 시점 변화, 타이틀 카드, 엔딩 카드에 많이 씁니다.",
+    groups: [
+      {
+        title: "타이틀 카드",
+        description: "시간 점프나 삽입 문구에 적합합니다.",
+        field: "text",
+        mode: "replace",
+        items: ["3개월 후", "그날 이후", "서울, 현재"]
+      },
+      {
+        title: "엔딩 문구",
+        description: "작품을 닫을 때 많이 쓰는 표현입니다.",
+        field: "text",
+        mode: "replace",
+        items: ["THE END", "END OF SHORT FILM", "FADE TO BLACK"]
+      }
+    ]
+  },
+  shot: {
+    title: "Shot / Insert 추천",
+    description: "특정 사물이나 클로즈업을 강조할 때 쓰는 문장입니다.",
+    groups: [
+      {
+        title: "클로즈업",
+        description: "손, 눈빛, 사물처럼 작고 중요한 포인트를 강조할 때 씁니다.",
+        field: "text",
+        mode: "replace",
+        items: ["CLOSE ON - 손끝", "CLOSE ON - 지수의 눈빛", "CLOSE ON - 커피잔"]
+      },
+      {
+        title: "삽입 장면",
+        description: "핸드폰 화면, 편지, 사진 같은 정보를 보여줄 때 잘 맞습니다.",
+        field: "text",
+        mode: "replace",
+        items: ["INSERT - 휴대폰 화면", "INSERT - 오래된 사진", "ANGLE ON - 창가"]
+      }
+    ]
   }
 };
 
@@ -81,17 +220,28 @@ const refs = {
   sceneCount: document.querySelector("#sceneCount"),
   dialogueCount: document.querySelector("#dialogueCount"),
   pageCount: document.querySelector("#pageCount"),
-  saveStateLabel: document.querySelector("#saveStateLabel")
+  saveStateLabel: document.querySelector("#saveStateLabel"),
+  tabButtons: Array.from(document.querySelectorAll(".editor-tab")),
+  tabPanels: Array.from(document.querySelectorAll(".tab-panel")),
+  termsTypeSelect: document.querySelector("#termsTypeSelect"),
+  termsTitle: document.querySelector("#termsTitle"),
+  termsDescription: document.querySelector("#termsDescription"),
+  termsSections: document.querySelector("#termsSections"),
+  selectedBlockBanner: document.querySelector("#selectedBlockBanner")
 };
 
 let state = loadState();
+let uiState = loadUiState();
+let selectedBlockIndex = null;
 let latestPageCount = 0;
 
 init();
 
 function init() {
-  syncAddTypeControls(refs.newBlockType.value || "scene");
   hydrateMetaForm();
+  syncAddTypeControls(uiState.addType || "scene");
+  setActiveTab(uiState.activeTab || "blocks");
+  setTermsType(uiState.termsType || "scene");
   renderBlocksEditor();
   renderAll();
   wireEvents();
@@ -110,6 +260,12 @@ function wireEvents() {
   refs.printBtn.addEventListener("click", () => window.print());
   refs.blocksList.addEventListener("input", handleBlockInput);
   refs.blocksList.addEventListener("click", handleBlockClick);
+  refs.blocksList.addEventListener("focusin", handleBlockFocus);
+  refs.termsTypeSelect.addEventListener("change", (event) => setTermsType(event.target.value));
+  refs.termsSections.addEventListener("click", handleTermChipClick);
+  refs.tabButtons.forEach((button) => {
+    button.addEventListener("click", () => setActiveTab(button.dataset.tab));
+  });
 }
 
 function handleMetaInput(event) {
@@ -120,14 +276,18 @@ function handleMetaInput(event) {
 
 function handleAddTypeChange(event) {
   syncAddTypeControls(event.target.value);
+  setTermsType(event.target.value);
 }
 
 function handleAddBlock(type = refs.newBlockType.value) {
+  const block = cloneData(BLOCK_TYPES[type].defaults);
+  state.blocks.push(block);
+  selectedBlockIndex = state.blocks.length - 1;
   syncAddTypeControls(type);
-  state.blocks.push(cloneData(BLOCK_TYPES[type].defaults));
+  setTermsType(type);
   renderBlocksEditor();
   renderAll();
-  focusLastBlock();
+  focusBlockField(selectedBlockIndex, type === "dialogue" ? "speaker" : "text");
 }
 
 function handleBlockInput(event) {
@@ -142,49 +302,144 @@ function handleBlockInput(event) {
     return;
   }
 
+  selectedBlockIndex = index;
   state.blocks[index][field] = event.target.value;
 
   if (field === "type") {
     state.blocks[index] = migrateBlockShape(state.blocks[index], event.target.value);
+    syncAddTypeControls(event.target.value);
+    setTermsType(event.target.value);
     renderBlocksEditor();
+  } else {
+    refreshSelectionState();
+    renderTermsPanel();
   }
 
-  renderAll();
+  renderPreview();
+  updateMetrics();
+  saveState();
 }
 
 function handleBlockClick(event) {
-  const button = event.target.closest("button[data-action]");
-  if (!button) {
+  const actionButton = event.target.closest("button[data-action]");
+  if (actionButton) {
+    const card = actionButton.closest("[data-index]");
+    if (!card) {
+      return;
+    }
+
+    const index = Number(card.dataset.index);
+    const action = actionButton.dataset.action;
+    selectedBlockIndex = index;
+
+    if (action === "delete") {
+      state.blocks.splice(index, 1);
+      if (!state.blocks.length) {
+        selectedBlockIndex = null;
+      } else if (index >= state.blocks.length) {
+        selectedBlockIndex = state.blocks.length - 1;
+      }
+      renderBlocksEditor();
+      renderAll();
+      return;
+    }
+
+    if (action === "move-up" && index > 0) {
+      [state.blocks[index - 1], state.blocks[index]] = [state.blocks[index], state.blocks[index - 1]];
+      selectedBlockIndex = index - 1;
+    }
+
+    if (action === "move-down" && index < state.blocks.length - 1) {
+      [state.blocks[index + 1], state.blocks[index]] = [state.blocks[index], state.blocks[index + 1]];
+      selectedBlockIndex = index + 1;
+    }
+
+    renderBlocksEditor();
+    renderAll();
     return;
   }
 
-  const card = button.closest("[data-index]");
+  const suggestionChip = event.target.closest("button[data-suggest-field]");
+  if (suggestionChip) {
+    const card = suggestionChip.closest("[data-index]");
+    if (!card) {
+      return;
+    }
+
+    const index = Number(card.dataset.index);
+    selectedBlockIndex = index;
+    applyValueToBlock(
+      state.blocks[index],
+      suggestionChip.dataset.suggestField,
+      suggestionChip.dataset.suggestValue,
+      suggestionChip.dataset.suggestMode
+    );
+    renderBlocksEditor();
+    renderAll();
+    focusBlockField(index, suggestionChip.dataset.suggestField);
+    return;
+  }
+
+  const card = event.target.closest("[data-index]");
+  if (card) {
+    const index = Number(card.dataset.index);
+    selectedBlockIndex = index;
+    setTermsType(state.blocks[index].type);
+    refreshSelectionState();
+  }
+}
+
+function handleBlockFocus(event) {
+  const card = event.target.closest("[data-index]");
   if (!card) {
     return;
   }
 
   const index = Number(card.dataset.index);
-  const action = button.dataset.action;
+  selectedBlockIndex = index;
+  setTermsType(state.blocks[index].type);
+  refreshSelectionState();
+}
 
-  if (action === "delete") {
-    state.blocks.splice(index, 1);
+function handleTermChipClick(event) {
+  const chip = event.target.closest("button[data-term-field]");
+  if (!chip) {
+    return;
   }
 
-  if (action === "move-up" && index > 0) {
-    [state.blocks[index - 1], state.blocks[index]] = [state.blocks[index], state.blocks[index - 1]];
+  const type = chip.dataset.termType;
+  const field = chip.dataset.termField;
+  const mode = chip.dataset.termMode;
+  const value = chip.dataset.termValue;
+
+  const selectedBlock = getSelectedBlock();
+  if (selectedBlock && selectedBlock.type === type) {
+    applyValueToBlock(selectedBlock, field, value, mode);
+    renderBlocksEditor();
+    renderAll();
+    setActiveTab("blocks");
+    focusBlockField(selectedBlockIndex, field);
+    return;
   }
 
-  if (action === "move-down" && index < state.blocks.length - 1) {
-    [state.blocks[index + 1], state.blocks[index]] = [state.blocks[index], state.blocks[index + 1]];
-  }
-
+  const newBlock = cloneData(BLOCK_TYPES[type].defaults);
+  applyValueToBlock(newBlock, field, value, mode);
+  state.blocks.push(newBlock);
+  selectedBlockIndex = state.blocks.length - 1;
+  syncAddTypeControls(type);
+  setTermsType(type);
   renderBlocksEditor();
   renderAll();
+  setActiveTab("blocks");
+  focusBlockField(selectedBlockIndex, field);
 }
 
 function loadSample() {
   state = cloneData(SAMPLE_STATE);
+  selectedBlockIndex = null;
   hydrateMetaForm();
+  syncAddTypeControls("scene");
+  setTermsType("scene");
   renderBlocksEditor();
   renderAll();
 }
@@ -209,8 +464,10 @@ function clearDocument() {
     ]
   };
 
+  selectedBlockIndex = null;
   hydrateMetaForm();
   syncAddTypeControls("scene");
+  setTermsType("scene");
   renderBlocksEditor();
   renderAll();
 }
@@ -227,23 +484,7 @@ function hydrateMetaForm() {
 
 function renderBlocksEditor() {
   refs.blocksList.innerHTML = state.blocks.map((block, index) => renderBlockCard(block, index)).join("");
-}
-
-function focusLastBlock() {
-  requestAnimationFrame(() => {
-    const cards = refs.blocksList.querySelectorAll(".block-card");
-    const lastCard = cards[cards.length - 1];
-    if (!lastCard) {
-      return;
-    }
-
-    lastCard.scrollIntoView({ behavior: "smooth", block: "center" });
-
-    const focusTarget = lastCard.querySelector("textarea, input, select");
-    if (focusTarget) {
-      focusTarget.focus({ preventScroll: true });
-    }
-  });
+  refreshSelectionState();
 }
 
 function renderBlockCard(block, index) {
@@ -265,8 +506,10 @@ function renderBlockCard(block, index) {
           <button class="icon-button" type="button" data-action="delete" aria-label="삭제">×</button>
         </div>
       </div>
+
       <div class="block-field-grid">
         ${renderBlockFields(block)}
+        ${renderInlineSuggestions(block)}
       </div>
     </article>
   `;
@@ -277,12 +520,12 @@ function renderBlockFields(block) {
     return `
       <div class="split-grid">
         <label class="field">
-          <span>캐릭터명</span>
+          <span>캐릭터 이름</span>
           <input type="text" data-field="speaker" value="${escapeAttribute(block.speaker || "")}" placeholder="인물 이름">
         </label>
         <label class="field">
-          <span>괄호 노트</span>
-          <input type="text" data-field="parenthetical" value="${escapeAttribute(block.parenthetical || "")}" placeholder="작게, 웃으며, V.O.">
+          <span>괄호 지시문</span>
+          <input type="text" data-field="parenthetical" value="${escapeAttribute(block.parenthetical || "")}" placeholder="작게, 머뭇거리며, V.O.">
         </label>
       </div>
       <label class="field">
@@ -293,11 +536,11 @@ function renderBlockFields(block) {
   }
 
   const labelMap = {
-    scene: "Scene Heading",
-    action: "Action",
-    transition: "Transition",
-    centered: "Centered Text",
-    shot: "Shot / Insert"
+    scene: "장면 헤딩",
+    action: "장면 설명",
+    transition: "전환문",
+    centered: "중앙 정렬 문구",
+    shot: "샷 문구"
   };
 
   return `
@@ -308,20 +551,72 @@ function renderBlockFields(block) {
   `;
 }
 
+function renderInlineSuggestions(block) {
+  const items = INLINE_SUGGESTIONS[block.type] || [];
+  if (!items.length) {
+    return "";
+  }
+
+  const field = block.type === "dialogue" ? "parenthetical" : "text";
+  const mode = block.type === "action" ? "append" : "replace";
+
+  return `
+    <div class="block-suggestion-strip">
+      ${items.map((item) => `
+        <button
+          class="suggestion-chip"
+          type="button"
+          data-suggest-field="${field}"
+          data-suggest-value="${escapeAttribute(item)}"
+          data-suggest-mode="${mode}"
+        >${escapeHtml(item)}</button>
+      `).join("")}
+    </div>
+  `;
+}
+
 function renderAll() {
   renderPreview();
+  renderTermsPanel();
   updateMetrics();
+  refreshSelectionState();
   saveState();
 }
 
 function renderPreview() {
   const pages = paginateBlocks(state.blocks);
   latestPageCount = pages.length;
-
   refs.previewPages.innerHTML = [
     renderCoverPage(state.meta),
     ...pages.map((pageBlocks, index) => renderScriptPage(pageBlocks, index + 1))
   ].join("");
+}
+
+function renderTermsPanel() {
+  const type = uiState.termsType || "scene";
+  const config = TERM_LIBRARY[type];
+  refs.termsTypeSelect.value = type;
+  refs.termsTitle.textContent = config.title;
+  refs.termsDescription.textContent = config.description;
+
+  refs.termsSections.innerHTML = config.groups.map((group) => `
+    <article class="terms-card">
+      <h4>${escapeHtml(group.title)}</h4>
+      <p>${escapeHtml(group.description)}</p>
+      <div class="terms-chip-row">
+        ${group.items.map((item) => `
+          <button
+            class="term-chip"
+            type="button"
+            data-term-type="${type}"
+            data-term-field="${group.field}"
+            data-term-mode="${group.mode}"
+            data-term-value="${escapeAttribute(item)}"
+          >${escapeHtml(item)}</button>
+        `).join("")}
+      </div>
+    </article>
+  `).join("");
 }
 
 function paginateBlocks(blocks) {
@@ -366,7 +661,7 @@ function paginateBlocks(blocks) {
 function renderCoverPage(meta) {
   return `
     <article class="paper cover-paper">
-      <span class="cover-topline">Screenplay / Print Draft</span>
+      <span class="cover-topline">Script Maker / Print Draft</span>
       <h2 class="cover-title">${escapeHtml(meta.title || "UNTITLED SCREENPLAY")}</h2>
       <p class="cover-subtitle">${escapeHtml(meta.subtitle || "부제목 또는 한국어 제목")}</p>
       <p class="cover-draft">${escapeHtml(meta.draftLabel || "Draft")}</p>
@@ -449,17 +744,87 @@ function updateMetrics() {
   refs.pageCount.textContent = String(latestPageCount);
 }
 
+function refreshSelectionState() {
+  const cards = Array.from(refs.blocksList.querySelectorAll(".block-card"));
+  cards.forEach((card, index) => {
+    card.classList.toggle("is-active", index === selectedBlockIndex);
+  });
+
+  const selectedBlock = getSelectedBlock();
+  if (!selectedBlock) {
+    refs.selectedBlockBanner.textContent = "현재 선택된 블록이 없습니다. 블록을 클릭하면 추천 용어가 그 블록에 맞춰집니다.";
+    return;
+  }
+
+  refs.selectedBlockBanner.textContent = `현재 선택: ${selectedBlockIndex + 1}번 블록 · ${BLOCK_TYPES[selectedBlock.type].label}`;
+}
+
+function setActiveTab(tab) {
+  uiState.activeTab = tab;
+  refs.tabButtons.forEach((button) => {
+    button.classList.toggle("is-active", button.dataset.tab === tab);
+  });
+  refs.tabPanels.forEach((panel) => {
+    panel.classList.toggle("is-active", panel.dataset.panel === tab);
+  });
+  saveUiState();
+}
+
+function setTermsType(type) {
+  uiState.termsType = type;
+  refs.termsTypeSelect.value = type;
+  renderTermsPanel();
+  saveUiState();
+}
+
 function syncAddTypeControls(type) {
+  uiState.addType = type;
   [refs.newBlockType, refs.bottomBlockType, refs.floatingBlockType].forEach((select) => {
     if (select) {
       select.value = type;
     }
   });
+  saveUiState();
+}
+
+function focusBlockField(index, field) {
+  requestAnimationFrame(() => {
+    const card = refs.blocksList.querySelector(`[data-index="${index}"]`);
+    if (!card) {
+      return;
+    }
+
+    card.scrollIntoView({ behavior: "smooth", block: "center" });
+    const target = card.querySelector(`[data-field="${field}"]`) || card.querySelector("textarea, input, select");
+    if (target) {
+      target.focus({ preventScroll: true });
+    }
+  });
+}
+
+function getSelectedBlock() {
+  if (selectedBlockIndex === null || !state.blocks[selectedBlockIndex]) {
+    return null;
+  }
+  return state.blocks[selectedBlockIndex];
+}
+
+function applyValueToBlock(block, field, value, mode = "replace") {
+  if (mode === "append") {
+    block[field] = block[field] ? `${block[field]}\n${value}` : value;
+    return;
+  }
+
+  block[field] = value;
 }
 
 function saveState() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   refs.saveStateLabel.textContent = `자동 저장됨 · ${new Date().toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" })}`;
+}
+
+function saveUiState() {
+  localStorage.setItem(UI_STORAGE_KEY, JSON.stringify(uiState));
 }
 
 function loadState() {
@@ -470,10 +835,6 @@ function loadState() {
     }
 
     const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object") {
-      return cloneData(SAMPLE_STATE);
-    }
-
     return {
       meta: { ...cloneData(SAMPLE_STATE.meta), ...(parsed.meta || {}) },
       blocks: Array.isArray(parsed.blocks) && parsed.blocks.length
@@ -482,6 +843,23 @@ function loadState() {
     };
   } catch (error) {
     return cloneData(SAMPLE_STATE);
+  }
+}
+
+function loadUiState() {
+  try {
+    const raw = localStorage.getItem(UI_STORAGE_KEY);
+    if (!raw) {
+      return { activeTab: "blocks", addType: "scene", termsType: "scene" };
+    }
+    return {
+      activeTab: "blocks",
+      addType: "scene",
+      termsType: "scene",
+      ...JSON.parse(raw)
+    };
+  } catch (error) {
+    return { activeTab: "blocks", addType: "scene", termsType: "scene" };
   }
 }
 
@@ -496,12 +874,10 @@ function normalizeBlock(block) {
 
 function migrateBlockShape(block, nextType) {
   const migrated = { ...cloneData(BLOCK_TYPES[nextType].defaults), ...block, type: nextType };
-
   if (nextType !== "dialogue") {
     delete migrated.speaker;
     delete migrated.parenthetical;
   }
-
   return migrated;
 }
 

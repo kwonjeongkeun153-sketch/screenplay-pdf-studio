@@ -3,6 +3,9 @@ package.json
 package-lock.json
 preview-check.png
 preview-mobile.png
+refreshed-desktop.png
+refreshed-mobile.png
+terms-tab.png
 site.zip
 cloudflared.exe
 start-tunnel.js

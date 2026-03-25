@@ -13,6 +13,7 @@ server.out.log
 server.err.log
 tunnel.out.log
 tunnel.err.log
+output/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*

@@ -57,6 +57,24 @@
           <button class="action-button action-button-secondary" id="printBtn" type="button">PDF로 저장</button>
         </div>
 
+        <div class="print-settings">
+          <label class="field compact-field">
+            <span>출력 용지</span>
+            <select id="paperSizeSelect">
+              <option value="a4">A4 (기본 프린트 추천)</option>
+              <option value="letter">US Letter (할리우드 표준)</option>
+            </select>
+          </label>
+          <label class="field compact-field">
+            <span>페이지 밀도</span>
+            <select id="pageDensitySelect">
+              <option value="compact">대사 많이 담기</option>
+              <option value="standard">표준 간격</option>
+            </select>
+          </label>
+          <p class="print-tip" id="printTip">기본 프린터나 PDF 저장은 A4가 가장 안정적으로 맞습니다.</p>
+        </div>
+
         <p class="autosave-note" id="saveStateLabel">브라우저에 자동 저장됩니다.</p>
       </div>
     </header>

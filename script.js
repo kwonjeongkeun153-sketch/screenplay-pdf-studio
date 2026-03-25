@@ -64,6 +64,92 @@ const BLOCK_TYPES = {
   }
 };
 
+const PAPER_PRESETS = {
+  a4: {
+    pageSize: "A4",
+    width: "210mm",
+    height: "297mm",
+    coverTop: "38mm",
+    coverSide: "28mm",
+    coverBottom: "30mm",
+    coverGuideInset: "22mm",
+    margins: {
+      standard: {
+        top: "18mm",
+        right: "16mm",
+        bottom: "18mm",
+        left: "24mm",
+        pageNumberTop: "11mm",
+        pageNumberRight: "12mm"
+      },
+      compact: {
+        top: "16mm",
+        right: "14mm",
+        bottom: "16mm",
+        left: "22mm",
+        pageNumberTop: "9mm",
+        pageNumberRight: "11mm"
+      }
+    },
+    tips: {
+      standard: "A4 표준은 일반 프린터에서 글자 비율이 가장 안정적으로 맞습니다.",
+      compact: "A4 촘촘 설정은 글자 비율을 유지하면서 한 페이지에 대사를 조금 더 담습니다."
+    }
+  },
+  letter: {
+    pageSize: "Letter",
+    width: "8.5in",
+    height: "11in",
+    coverTop: "1.5in",
+    coverSide: "1.2in",
+    coverBottom: "1.2in",
+    coverGuideInset: "0.9in",
+    margins: {
+      standard: {
+        top: "1in",
+        right: "1in",
+        bottom: "1in",
+        left: "1.5in",
+        pageNumberTop: "0.55in",
+        pageNumberRight: "0.6in"
+      },
+      compact: {
+        top: "0.82in",
+        right: "0.82in",
+        bottom: "0.82in",
+        left: "1.22in",
+        pageNumberTop: "0.5in",
+        pageNumberRight: "0.55in"
+      }
+    },
+    tips: {
+      standard: "US Letter 표준은 할리우드 대본 규격에 가장 가깝지만, 프린터가 A4면 자동 축소될 수 있습니다.",
+      compact: "US Letter 촘촘 설정은 할리우드 느낌을 유지하면서도 대사를 조금 더 담을 수 있습니다."
+    }
+  }
+};
+
+const DENSITY_PRESETS = {
+  standard: {
+    blockGap: "0.14in",
+    lineHeight: "1.5",
+    speakerLeft: "56%",
+    parentheticalLeft: "49%",
+    parentheticalWidth: "28%",
+    dialogueLeft: "41%",
+    dialogueWidth: "44%"
+  },
+  compact: {
+    blockGap: "0.11in",
+    lineHeight: "1.42",
+    speakerLeft: "53%",
+    parentheticalLeft: "45%",
+    parentheticalWidth: "32%",
+    dialogueLeft: "37%",
+    dialogueWidth: "50%"
+  }
+};
+
 const INLINE_SUGGESTIONS = {
   scene: ["INT. 카페 - 밤", "EXT. 골목길 - 새벽", "INT. 지수의 방 - 밤"],
   action: ["잠시 침묵이 흐른다.", "그는 대답하지 못한 채 시선을 피한다.", "창밖 빛이 천천히 흔들린다."],
@@ -215,6 +301,9 @@ const refs = {
   loadSampleBtn: document.querySelector("#loadSampleBtn"),
   clearBtn: document.querySelector("#clearBtn"),
   printBtn: document.querySelector("#printBtn"),
+  paperSizeSelect: document.querySelector("#paperSizeSelect"),
+  pageDensitySelect: document.querySelector("#pageDensitySelect"),
+  printTip: document.querySelector("#printTip"),
   previewPages: document.querySelector("#previewPages"),
   measurementContent: document.querySelector("#measurementContent"),
   sceneCount: document.querySelector("#sceneCount"),
@@ -238,6 +327,7 @@ let latestPageCount = 0;
 init();
 
 function init() {
+  applyPageLayout();
   hydrateMetaForm();
   syncAddTypeControls(uiState.addType || "scene");
   setActiveTab(uiState.activeTab || "blocks");
@@ -245,6 +335,10 @@ function init() {
   renderBlocksEditor();
   renderAll();
   wireEvents();
+  waitForFonts().then(() => {
+    renderPreview();
+    updateMetrics();
+  });
 }
 
 function wireEvents() {
@@ -257,7 +351,9 @@ function wireEvents() {
   refs.floatingAddBlockBtn.addEventListener("click", () => handleAddBlock(refs.floatingBlockType.value));
   refs.loadSampleBtn.addEventListener("click", loadSample);
   refs.clearBtn.addEventListener("click", clearDocument);
-  refs.printBtn.addEventListener("click", () => window.print());
+  refs.printBtn.addEventListener("click", handlePrintRequest);
+  refs.paperSizeSelect.addEventListener("change", handlePrintSettingsChange);
+  refs.pageDensitySelect.addEventListener("change", handlePrintSettingsChange);
   refs.blocksList.addEventListener("input", handleBlockInput);
   refs.blocksList.addEventListener("click", handleBlockClick);
   refs.blocksList.addEventListener("focusin", handleBlockFocus);
@@ -265,6 +361,22 @@ function wireEvents() {
   refs.termsSections.addEventListener("click", handleTermChipClick);
   refs.tabButtons.forEach((button) => {
     button.addEventListener("click", () => setActiveTab(button.dataset.tab));
+  });
+  window.addEventListener("beforeprint", preparePrintPreview);
+}
+
+function handlePrintSettingsChange() {
+  uiState.paperSize = refs.paperSizeSelect.value;
+  uiState.pageDensity = refs.pageDensitySelect.value;
+  applyPageLayout();
+  renderAll();
+}
+
+async function handlePrintRequest() {
+  await waitForFonts();
+  preparePrintPreview();
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => window.print());
   });
 }
 
@@ -623,7 +735,7 @@ function paginateBlocks(blocks) {
   const pages = [];
   const measurement = refs.measurementContent;
   const gap = parseFloat(getComputedStyle(measurement).gap) || 13;
-  const limit = measurement.clientHeight;
+  const limit = measurement.getBoundingClientRect().height || measurement.clientHeight;
 
   measurement.innerHTML = "";
 
@@ -770,6 +882,45 @@ function setActiveTab(tab) {
   saveUiState();
 }
 
+function applyPageLayout() {
+  const paperKey = PAPER_PRESETS[uiState.paperSize] ? uiState.paperSize : "a4";
+  const densityKey = DENSITY_PRESETS[uiState.pageDensity] ? uiState.pageDensity : "compact";
+  const paperPreset = PAPER_PRESETS[paperKey];
+  const densityPreset = DENSITY_PRESETS[densityKey];
+  const marginPreset = paperPreset.margins[densityKey];
+
+  uiState.paperSize = paperKey;
+  uiState.pageDensity = densityKey;
+
+  refs.paperSizeSelect.value = paperKey;
+  refs.pageDensitySelect.value = densityKey;
+  refs.printTip.textContent = paperPreset.tips[densityKey];
+
+  const rootStyle = document.documentElement.style;
+  rootStyle.setProperty("--paper-width", paperPreset.width);
+  rootStyle.setProperty("--paper-height", paperPreset.height);
+  rootStyle.setProperty("--paper-top", marginPreset.top);
+  rootStyle.setProperty("--paper-right", marginPreset.right);
+  rootStyle.setProperty("--paper-bottom", marginPreset.bottom);
+  rootStyle.setProperty("--paper-left", marginPreset.left);
+  rootStyle.setProperty("--block-gap", densityPreset.blockGap);
+  rootStyle.setProperty("--cover-top", paperPreset.coverTop);
+  rootStyle.setProperty("--cover-side", paperPreset.coverSide);
+  rootStyle.setProperty("--cover-bottom", paperPreset.coverBottom);
+  rootStyle.setProperty("--cover-guide-inset", paperPreset.coverGuideInset);
+  rootStyle.setProperty("--page-number-top", marginPreset.pageNumberTop);
+  rootStyle.setProperty("--page-number-right", marginPreset.pageNumberRight);
+  rootStyle.setProperty("--script-line-height", densityPreset.lineHeight);
+  rootStyle.setProperty("--speaker-left", densityPreset.speakerLeft);
+  rootStyle.setProperty("--parenthetical-left", densityPreset.parentheticalLeft);
+  rootStyle.setProperty("--parenthetical-width", densityPreset.parentheticalWidth);
+  rootStyle.setProperty("--dialogue-left", densityPreset.dialogueLeft);
+  rootStyle.setProperty("--dialogue-width", densityPreset.dialogueWidth);
+
+  getDynamicPrintStyle().textContent = `@media print { @page { size: ${paperPreset.pageSize}; margin: 0; } }`;
+  saveUiState();
+}
+
 function setTermsType(type) {
   uiState.termsType = type;
   refs.termsTypeSelect.value = type;
@@ -827,6 +978,29 @@ function saveUiState() {
   localStorage.setItem(UI_STORAGE_KEY, JSON.stringify(uiState));
 }
 
+function preparePrintPreview() {
+  applyPageLayout();
+  renderPreview();
+  updateMetrics();
+}
+
+function getDynamicPrintStyle() {
+  let styleTag = document.querySelector("#dynamicPrintPageStyle");
+  if (!styleTag) {
+    styleTag = document.createElement("style");
+    styleTag.id = "dynamicPrintPageStyle";
+    document.head.appendChild(styleTag);
+  }
+  return styleTag;
+}
+
+function waitForFonts() {
+  if (!document.fonts || !document.fonts.ready) {
+    return Promise.resolve();
+  }
+  return document.fonts.ready.catch(() => undefined);
+}
+
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -850,16 +1024,18 @@ function loadUiState() {
   try {
     const raw = localStorage.getItem(UI_STORAGE_KEY);
     if (!raw) {
-      return { activeTab: "blocks", addType: "scene", termsType: "scene" };
+      return { activeTab: "blocks", addType: "scene", termsType: "scene", paperSize: "a4", pageDensity: "compact" };
     }
     return {
       activeTab: "blocks",
       addType: "scene",
       termsType: "scene",
+      paperSize: "a4",
+      pageDensity: "compact",
       ...JSON.parse(raw)
     };
   } catch (error) {
-    return { activeTab: "blocks", addType: "scene", termsType: "scene" };
+    return { activeTab: "blocks", addType: "scene", termsType: "scene", paperSize: "a4", pageDensity: "compact" };
   }
 }
 

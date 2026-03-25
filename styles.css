@@ -9,13 +9,25 @@
   --paper-edge: #d1c1a6;
   --line: rgba(36, 30, 23, 0.12);
   --shadow: 0 22px 56px rgba(57, 41, 20, 0.12);
-  --paper-width: 8.5in;
-  --paper-height: 11in;
-  --paper-top: 1in;
-  --paper-right: 1in;
-  --paper-bottom: 1in;
-  --paper-left: 1.5in;
-  --block-gap: 0.14in;
+  --paper-width: 210mm;
+  --paper-height: 297mm;
+  --paper-top: 16mm;
+  --paper-right: 14mm;
+  --paper-bottom: 16mm;
+  --paper-left: 22mm;
+  --block-gap: 3.2mm;
+  --cover-top: 38mm;
+  --cover-side: 28mm;
+  --cover-bottom: 30mm;
+  --cover-guide-inset: 22mm;
+  --page-number-top: 9mm;
+  --page-number-right: 11mm;
+  --script-line-height: 1.42;
+  --speaker-left: 53%;
+  --parenthetical-left: 45%;
+  --parenthetical-width: 32%;
+  --dialogue-left: 37%;
+  --dialogue-width: 50%;
 }
 
 * {
@@ -149,7 +161,7 @@ button {
 .hero-side {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 18px;
 }
 
@@ -183,6 +195,26 @@ button {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
+}
+
+.print-settings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 14px;
+  border-radius: 22px;
+  border: 1px solid rgba(36, 49, 39, 0.08);
+  background: linear-gradient(180deg, rgba(249, 243, 235, 0.92), rgba(255, 253, 249, 0.98));
+}
+
+.print-settings .field {
+  min-width: 0;
+}
+
+.print-tip {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 0.84rem;
 }
 
 .action-button {
@@ -528,6 +560,7 @@ button {
   background: linear-gradient(180deg, #fffefb 0%, #fffcf7 100%);
   border: 1px solid var(--paper-edge);
   box-shadow: 0 26px 40px rgba(37, 29, 19, 0.12);
+  overflow: hidden;
 }
 
 .cover-paper {
@@ -535,25 +568,25 @@ button {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 1.4in 1.2in 1.2in;
+  padding: var(--cover-top) var(--cover-side) var(--cover-bottom);
 }
 
 .cover-paper::before,
 .cover-paper::after {
   content: "";
   position: absolute;
-  left: 0.9in;
-  right: 0.9in;
+  left: var(--cover-guide-inset);
+  right: var(--cover-guide-inset);
   height: 1px;
   background: rgba(28, 26, 23, 0.12);
 }
 
 .cover-paper::before {
-  top: 0.9in;
+  top: var(--cover-guide-inset);
 }
 
 .cover-paper::after {
-  bottom: 0.9in;
+  bottom: var(--cover-guide-inset);
 }
 
 .cover-topline {
@@ -632,8 +665,8 @@ button {
 
 .paper-page-number {
   position: absolute;
-  top: 0.55in;
-  right: 0.6in;
+  top: var(--page-number-top);
+  right: var(--page-number-right);
   font-family: "Courier Prime", monospace;
   font-size: 12pt;
 }
@@ -645,13 +678,15 @@ button {
   gap: var(--block-gap);
   font-family: "Courier Prime", "Courier New", monospace;
   font-size: 12pt;
-  line-height: 1.5;
+  line-height: var(--script-line-height);
   color: #111;
 }
 
 .script-block {
   white-space: pre-wrap;
   word-break: break-word;
+  break-inside: avoid;
+  page-break-inside: avoid;
 }
 
 .script-scene,
@@ -671,18 +706,18 @@ button {
 }
 
 .script-speaker {
-  margin: 0 0 2px 56%;
+  margin: 0 0 2px var(--speaker-left);
   text-transform: uppercase;
 }
 
 .script-parenthetical {
-  width: 28%;
-  margin-left: 49%;
+  width: var(--parenthetical-width);
+  margin-left: var(--parenthetical-left);
 }
 
 .script-dialogue {
-  width: 44%;
-  margin-left: 41%;
+  width: var(--dialogue-width);
+  margin-left: var(--dialogue-left);
 }
 
 .script-transition {
@@ -768,7 +803,8 @@ button {
   .editor-tabs,
   .metric-grid,
   .meta-grid,
-  .split-grid {
+  .split-grid,
+  .print-settings {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -825,17 +861,17 @@ button {
   }
 
   .script-speaker {
-    margin-left: 52%;
+    margin-left: max(50%, calc(var(--speaker-left) - 2%));
   }
 
   .script-parenthetical {
-    width: 36%;
-    margin-left: 44%;
+    width: max(36%, calc(var(--parenthetical-width) + 4%));
+    margin-left: max(40%, calc(var(--parenthetical-left) - 2%));
   }
 
   .script-dialogue {
-    width: 52%;
-    margin-left: 34%;
+    width: max(52%, calc(var(--dialogue-width) + 4%));
+    margin-left: max(30%, calc(var(--dialogue-left) - 2%));
   }
 
   .floating-add-bar {
@@ -846,16 +882,18 @@ button {
 
 @media print {
   @page {
-    size: letter;
     margin: 0;
   }
 
   body {
     background: #fff;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
   .hero-bar,
   .editor-panel,
+  .preview-panel .panel-header,
   .floating-add-bar,
   .measurement-root {
     display: none !important;
@@ -886,11 +924,14 @@ button {
     box-shadow: none;
     border: 0;
     margin: 0 auto;
+  }
+
+  .paper-stack > .paper {
     page-break-after: always;
     break-after: page;
   }
 
-  .paper:last-child {
+  .paper-stack > .paper:last-child {
     page-break-after: auto;
     break-after: auto;
   }

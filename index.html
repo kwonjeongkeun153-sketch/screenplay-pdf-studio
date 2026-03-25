@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Scene Current | Screenplay PDF Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Courier+Prime:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="site-shell">
+    <aside class="brand-panel">
+      <div class="brand-mark">SC</div>
+      <p class="eyebrow">Screenplay PDF Studio</p>
+      <h1>할리우드 포맷을<br>예쁜 편집 경험으로.</h1>
+      <p class="brand-copy">
+        표지 정보, 씬 헤딩, 액션, 대사를 입력하면 오른쪽 미리보기에서 영화 대본 형식으로 바로 정렬됩니다.
+        최종 결과는 인쇄 메뉴로 자연스럽게 PDF 저장이 가능하도록 구성했습니다.
+      </p>
+
+      <div class="metric-grid">
+        <article class="metric-card">
+          <strong id="sceneCount">0</strong>
+          <span>Scenes</span>
+        </article>
+        <article class="metric-card">
+          <strong id="dialogueCount">0</strong>
+          <span>Dialogue Beats</span>
+        </article>
+        <article class="metric-card">
+          <strong id="pageCount">0</strong>
+          <span>Estimated Pages</span>
+        </article>
+      </div>
+
+      <section class="quick-actions">
+        <div class="section-heading">
+          <h2>Quick Start</h2>
+          <p>0.3 Seconds 샘플을 바탕으로 포맷을 바로 확인할 수 있어요.</p>
+        </div>
+        <button class="action-button action-button-primary" id="loadSampleBtn" type="button">샘플 불러오기</button>
+        <button class="action-button action-button-ghost" id="clearBtn" type="button">새 문서 시작</button>
+        <button class="action-button action-button-secondary" id="printBtn" type="button">PDF로 저장</button>
+        <p class="autosave-note" id="saveStateLabel">브라우저에 자동 저장됩니다.</p>
+      </section>
+
+      <section class="format-guide">
+        <div class="section-heading">
+          <h2>Format Guide</h2>
+          <p>기본 스크린플레이 문법을 그대로 반영했습니다.</p>
+        </div>
+        <ul>
+          <li><span>Scene</span> <code>INT.</code> / <code>EXT.</code> 씬 헤딩</li>
+          <li><span>Action</span> 상황 묘사와 행동 서술</li>
+          <li><span>Dialogue</span> 캐릭터명, 괄호 노트, 대사</li>
+          <li><span>Transition</span> <code>FADE OUT:</code> 같은 전환문</li>
+          <li><span>Centered</span> 엔딩 카드나 삽입 문구</li>
+        </ul>
+      </section>
+    </aside>
+
+    <main class="workspace">
+      <section class="editor-panel surface-card">
+        <div class="panel-header">
+          <div>
+            <p class="eyebrow">Editor</p>
+            <h2>스크립트 세팅</h2>
+          </div>
+          <p class="panel-caption">커버 페이지 메타 정보와 스토리 블록을 수정하면 미리보기에 즉시 반영됩니다.</p>
+        </div>
+
+        <form class="meta-grid" id="metaForm">
+          <label class="field">
+            <span>영문 제목</span>
+            <input type="text" name="title" placeholder="0.3 SECONDS">
+          </label>
+          <label class="field">
+            <span>한글 제목</span>
+            <input type="text" name="subtitle" placeholder="0.3초">
+          </label>
+          <label class="field">
+            <span>드래프트 라벨</span>
+            <input type="text" name="draftLabel" placeholder="Final Short Screenplay Draft">
+          </label>
+          <label class="field">
+            <span>작가</span>
+            <input type="text" name="writer" placeholder="Writer Name">
+          </label>
+          <label class="field">
+            <span>크레딧</span>
+            <input type="text" name="collaboration" placeholder="x OpenAI">
+          </label>
+          <label class="field">
+            <span>장르</span>
+            <input type="text" name="genre" placeholder="Drama">
+          </label>
+          <label class="field">
+            <span>러닝타임</span>
+            <input type="text" name="runningTime" placeholder="approx. 12 min">
+          </label>
+          <label class="field">
+            <span>캐스트 수</span>
+            <input type="text" name="cast" placeholder="3">
+          </label>
+          <label class="field field-full">
+            <span>로그라인</span>
+            <textarea name="logline" rows="3" placeholder="작품의 핵심 정서를 한 문장으로 요약해보세요."></textarea>
+          </label>
+        </form>
+
+        <section class="blocks-panel">
+          <div class="blocks-header">
+            <div>
+              <p class="eyebrow">Story Blocks</p>
+              <h3>대본 본문</h3>
+            </div>
+            <div class="add-block-controls">
+              <label class="field compact-field">
+                <span>새 블록 타입</span>
+                <select id="newBlockType">
+                  <option value="scene">Scene Heading</option>
+                  <option value="action">Action</option>
+                  <option value="dialogue">Dialogue</option>
+                  <option value="transition">Transition</option>
+                  <option value="centered">Centered</option>
+                  <option value="shot">Shot / Insert</option>
+                </select>
+              </label>
+              <button class="action-button action-button-primary" id="addBlockBtn" type="button">블록 추가</button>
+            </div>
+          </div>
+
+          <div class="block-list" id="blocksList"></div>
+
+          <div class="blocks-footer-add">
+            <p class="blocks-footer-label">아래에서도 바로 블록을 추가할 수 있어요.</p>
+            <div class="add-block-controls add-block-controls-bottom">
+              <label class="field compact-field">
+                <span>새 블록 타입</span>
+                <select id="bottomBlockType">
+                  <option value="scene">Scene Heading</option>
+                  <option value="action">Action</option>
+                  <option value="dialogue">Dialogue</option>
+                  <option value="transition">Transition</option>
+                  <option value="centered">Centered</option>
+                  <option value="shot">Shot / Insert</option>
+                </select>
+              </label>
+              <button class="action-button action-button-primary" id="bottomAddBlockBtn" type="button">여기서 블록 추가</button>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <section class="preview-panel surface-card">
+        <div class="panel-header panel-header-tight">
+          <div>
+            <p class="eyebrow">Preview</p>
+            <h2>Print-Ready Layout</h2>
+          </div>
+          <p class="panel-caption">US Letter 비율과 영화 대본 간격을 반영한 미리보기입니다.</p>
+        </div>
+
+        <div class="preview-stage">
+          <div class="paper-stack" id="previewPages"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="floating-add-bar" aria-label="빠른 블록 추가">
+    <div class="floating-add-inner">
+      <label class="field compact-field">
+        <span>빠른 블록 추가</span>
+        <select id="floatingBlockType">
+          <option value="scene">Scene Heading</option>
+          <option value="action">Action</option>
+          <option value="dialogue">Dialogue</option>
+          <option value="transition">Transition</option>
+          <option value="centered">Centered</option>
+          <option value="shot">Shot / Insert</option>
+        </select>
+      </label>
+      <button class="action-button action-button-secondary" id="floatingAddBlockBtn" type="button">블록 추가</button>
+    </div>
+  </div>
+
+  <div class="measurement-root" aria-hidden="true">
+    <article class="paper script-paper measurement-paper">
+      <div class="script-content" id="measurementContent"></div>
+    </article>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
